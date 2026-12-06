@@ -38,40 +38,43 @@ from player import Player
 # get_winner()                    Return the winning player.
 
 
-class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
+class Game_Engine:
     def __init__(self, game_mode, Total_score_of_game=0):
+
         self.game_mode = game_mode  # 1 if P1 VS P2 else 2 if P1 VS AI
 
         self.Total_score_of_game = Total_score_of_game
 
-        self.player_1 = ""
-        self.player_2 = ""
-
+        # Player Objects
         if self.game_mode == 1:
-            self.player_1 = "Human_1"
-            self.player_2 = "Human_2"
+            self.player_1 = Player("Human_1", "human")
+            self.player_2 = Player("Human_2", "human")
 
         else:
-            self.player_1 = "Human"
-            self.player_2 = "AI"
+            self.player_1 = Player("Human", "human")
+            self.player_2 = Player("AI", "ai")
 
-        # player one objects
+        # Player one objects
         self._score_player_1 = 0
-        self._tiles_player_1: list[tuple[int, int]]
         self._Turn_Player_1 = False
 
-        # player two objects
+        # Player two objects
         self._score_player_2 = 0
-        self._tiles_player_2: list[tuple[int, int]]
         self._Turn_Player_2 = False
 
-        # all Tiles
+        # Game Objects
+        self.board = Domino_Board()
+        self.deck = Domino_Deck()
+        # self.tile = Domino_Tile()
+        self.game_manger = Game_manger(self.game_mode)
+
+        # All Tiles
         self.__tiles: list[tuple[int, int]] = []
         self.__tiles_used: list[tuple[int, int]] = []
         self.__tiles_not_used: list[tuple[int, int]] = []
 
     def start_game(self):
-        if self.is_empty():
+        if self.board.is_empty():
             self.__tiles.clear()
             self.__tiles_used.clear()
             self.__tiles_not_used.clear()
@@ -80,12 +83,13 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
 
             self._score_player_1 = self._score_player_2 = 0
 
-            self.set_tiles(self.__tiles)
+            self.deck.set_tiles(self.__tiles)
 
-            self.shuffle(self.__tiles)
+            self.deck.shuffle(self.__tiles)
 
-            self._tiles_player_1 = self.__tiles[:7]
-            self._tiles_player_2 = self.__tiles[7:14]
+            self._tiles_player_1 = self.player_1.hand = self.__tiles[:7]
+
+            self._tiles_player_2 = self.player_2.hand = self.__tiles[7:14]
 
             for tile in self._tiles_player_1:
                 self.__tiles_used.append(tile)
@@ -109,12 +113,12 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
 
             if max_tile_player_1[0] > max_tile_player_2[0]:
                 self._Turn_Player_1 = True
-                self.add_first_tile(max_tile_player_1)
+                self.board.add_first_tile(max_tile_player_1)
                 self._Turn_Player_1 = False
 
             elif max_tile_player_1[0] < max_tile_player_2[0]:
                 self._Turn_Player_2 = True
-                self.add_first_tile(max_tile_player_2)
+                self.board.add_first_tile(max_tile_player_2)
                 self._Turn_Player_2 = False
 
             else:
@@ -141,13 +145,13 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
                     self._Turn_Player_2 = False
                     self.make_move(self.player_2, max_tile_player_2, "Center")
 
-                self.next_turn(self._Turn_Player_1, self._Turn_Player_2)
+                self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
         else:
             print("The Game is Already Started", end="\n")
 
     def get_legal_moves(self, player):
         list_of_legal_moves = []
-        left_value, right_value = self.get_left_end(), self.get_right_end()
+        left_value, right_value = self.board.get_left_end(), self.board.get_right_end()
 
         if player is self.player_1:
             for u, v in self._tiles_player_1:
@@ -163,52 +167,86 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
 
     def is_valid_move(self, tile, side):
         if side == "Left":
-            left_value = self.get_left_end()
+            left_value = self.board.get_left_end()
             u = tile[0]
             return u == left_value
 
         if side == "Right":
-            right_value = self.get_right_end()
+            right_value = self.board.get_right_end()
             v = tile[1]
             return right_value == v
 
     def make_move(self, player, tile, side):
-        if not self.has_tile(player, tile):
-            return False
-
-        if not self.is_valid_move(tile, side):
-            return False
-
-        if side == "Center":
-            if not self.is_empty():
+        if player is self.player_1:
+            if not self.player_1.has_tile(tile):
                 return False
 
-            self.add_first_tile(tile)
+            if not self.is_valid_move(tile, side):
+                return False
 
-        elif side == "Left":
-            self.place_left(tile)
+            if side == "Center":
+                if not self.board.is_empty():
+                    return False
 
-        elif side == "Right":
-            self.place_right(tile)
+                self.board.add_first_tile(tile)
 
-        else:
-            return False
+            elif side == "Left":
+                self.board.place_left(tile)
 
-        if player is self.player_1:
-            self._Turn_Player_1 = False
-            self.remove_tile(self._tiles_player_1, tile)
+            elif side == "Right":
+                self.board.place_right(tile)
 
-        else:
-            self._Turn_Player_2 = False
-            self.remove_tile(self._tiles_player_2, tile)
+            else:
+                return False
 
-        self.next_turn(self._Turn_Player_1, self._Turn_Player_2)
-        return True
+            if player is self.player_1:
+                self._Turn_Player_1 = False
+                self.player_1.remove_tile(tile)
+
+            else:
+                self._Turn_Player_2 = False
+                self.player_2.remove_tile(tile)
+
+            self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
+            return True
+
+        elif player is self.player_2:
+            if not self.player_2.has_tile(tile):
+                return False
+
+            if not self.is_valid_move(tile, side):
+                return False
+
+            if side == "Center":
+                if not self.board.is_empty():
+                    return False
+
+                self.board.add_first_tile(tile)
+
+            elif side == "Left":
+                self.board.place_left(tile)
+
+            elif side == "Right":
+                self.board.place_right(tile)
+
+            else:
+                return False
+
+            if player is self.player_2:
+                self._Turn_Player_2 = False
+                self.player_1.remove_tile(tile)
+
+            else:
+                self._Turn_Player_1 = False
+                self.player_1.remove_tile(tile)
+
+            self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
+            return True
 
     def draw_tile(self):
         if len(self.__tiles_not_used) > 0:
-            left_value = self.get_left_end()
-            right_value = self.get_right_end()
+            left_value = self.board.get_left_end()
+            right_value = self.board.get_right_end()
 
             if self._Turn_Player_1:
                 for u, v in self.__tiles_not_used:
@@ -246,23 +284,23 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
             if len(self.get_legal_moves(player)) == 0
             else False
             if self.can_draw
-            else self.next_turn
+            else self.game_manger.next_turn
         )
 
     def check_winner(self):
         # Normal Win
-        if self.has_empty_hand(self.player_1):
-            self._score_player_1 += self.get_total_points(self.player_2)
+        if self.player_1.has_empty_hand():
+            self._score_player_1 += self.player_2.get_total_points()
             self.check_blocked_game()
 
-        if self.has_empty_hand(self.player_2):
-            self._score_player_2 += self.get_total_points(self.player_1)
+        if self.player_2.has_empty_hand():
+            self._score_player_2 += self.player_1.get_total_points()
             self.check_blocked_game()
 
         # Blocked Game
         if self.check_blocked_game():
-            player_1_points = self.get_total_points(self.player_1)
-            player_2_points = self.get_total_points(self.player_2)
+            player_1_points = self.player_1.get_total_points()
+            player_2_points = self.player_2.get_total_points()
 
             if player_1_points < player_2_points:
                 return self.player_1
@@ -277,12 +315,12 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
     def check_blocked_game(self):
 
         flag_player_1 = self.can_draw(self.player_1)
-        sum_player_1 = self.get_total_points(self.player_1)
-        flag_no_tiles_player_1 = self.has_empty_hand(self.player_1)
+        sum_player_1 = self.player_1.get_total_points()
+        flag_no_tiles_player_1 = self.player_1.has_empty_hand()
 
         flag_player_2 = self.can_draw(self.player_2)
-        sum_player_2 = self.get_total_points(self.player_2)
-        flag_no_tiles_player_2 = self.has_empty_hand(self.player_2)
+        sum_player_2 = self.player_2.get_total_points()
+        flag_no_tiles_player_2 = self.player_2.has_empty_hand()
 
         if flag_no_tiles_player_1:
             self._score_player_1 += sum_player_2
@@ -311,12 +349,12 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
     # for player vs Player
     def get_game_state(self):
         return {
-            "board": self.get_tiles(),
-            "left_end": self.get_left_end(),
-            "right_end": self.get_right_end(),
-            "player_1_hand_size": self.get_hand_size(self.player_1),
-            "player_2_hand_size": self.get_hand_size(self.player_2),
-            "current_player": self.get_current_player(),
+            "board": self.board.get_tiles(),
+            "left_end": self.board.get_left_end(),
+            "right_end": self.board.get_right_end(),
+            "player_1_hand_size": self.player_1.get_hand_size(),
+            "player_2_hand_size": self.player_2.get_hand_size(),
+            "current_player": self.game_manger.get_current_player(),
             "game_over": self.check_winner() is not None,
             "winner": self.check_winner(),
         }
@@ -324,17 +362,17 @@ class Game_Engine(Domino_Board, Player, Game_manger, Domino_Tile, Domino_Deck):
     # for player VS AI
     def get_ai_game_state(self, ai_player):
         return {
-            "board": self.get_tiles(),
-            "left_end": self.get_left_end(),
-            "right_end": self.get_right_end(),
-            "ai_hand": self.get_hand(self.player_2),
-            "opponent_hand_size": self.get_hand_size(self.player_1),
+            "board": self.board.get_tiles(),
+            "left_end": self.board.get_left_end(),
+            "right_end": self.board.get_right_end(),
+            "ai_hand": self.player_2.get_hand(),
+            "opponent_hand_size": self.player_1.get_hand_size(),
             "legal_moves": self.get_legal_moves(ai_player),
         }
 
     def get_valid_sides(self, tile=(0, 0)):
-        left_value = self.get_left_end()
-        right_value = self.get_right_end()
+        left_value = self.board.get_left_end()
+        right_value = self.board.get_right_end()
         u, v = tile
         return (
             "Left"
