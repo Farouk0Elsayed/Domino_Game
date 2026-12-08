@@ -1,7 +1,6 @@
 from board import Domino_Board
-from domino import Domino_Deck, Domino_Tile
-from game_manager import Game_manger
-from player import Player
+from domino import Domino_Deck  # , Domino_Tile
+from game_manager import Game_Manager
 
 # add_first_tile(tile)            Place the first tile on the board.
 # place_left(tile)                Place a tile on the left side.
@@ -39,7 +38,7 @@ from player import Player
 
 
 class Game_Engine:
-    def __init__(self, game_mode, Total_score_of_game=0):
+    def __init__(self, players, game_mode, Total_score_of_game=0):
 
         self.game_mode = game_mode  # 1 if P1 VS P2 else 2 if P1 VS AI
 
@@ -47,26 +46,28 @@ class Game_Engine:
 
         # Player Objects
         if self.game_mode == 1:
-            self.player_1 = Player("Human_1", "human")
-            self.player_2 = Player("Human_2", "human")
+            self.player_1 = players[0]
+            self.player_2 = players[1]
 
         else:
-            self.player_1 = Player("Human", "human")
-            self.player_2 = Player("AI", "ai")
+            self.player_1 = players[0]
+            self.player_2 = players[1]
 
         # Player one objects
         self._score_player_1 = 0
         self._Turn_Player_1 = False
+        self._tiles_player_1: list[tuple[int, int]] = []
 
         # Player two objects
         self._score_player_2 = 0
         self._Turn_Player_2 = False
+        self._tiles_player_2: list[tuple[int, int]] = []
 
         # Game Objects
         self.board = Domino_Board()
         self.deck = Domino_Deck()
         # self.tile = Domino_Tile()
-        self.game_manger = Game_manger(self.game_mode)
+        self.game_manger = Game_Manager(self.game_mode)
 
         # All Tiles
         self.__tiles: list[tuple[int, int]] = []
@@ -81,7 +82,8 @@ class Game_Engine:
             self._tiles_player_1.clear()
             self._tiles_player_2.clear()
 
-            self._score_player_1 = self._score_player_2 = 0
+            self._score_player_1 = 0
+            self._score_player_2 = 0
 
             self.deck.set_tiles(self.__tiles)
 
@@ -153,24 +155,23 @@ class Game_Engine:
         else:
             print("The Game is Already Started", end="\n")
 
-
     def check_initial_distribution(self):
         for player in [self.player_1, self.player_2]:
             suit_count = [0] * 7
 
             for tile in player.get_hand():
-                u, v = tile
+                left, right = tile
 
-                suit_count[u] += 1
+                suit_count[left] += 1
 
-                if u != v:
-                    suit_count[v] += 1
+                if left != right:
+                    suit_count[right] += 1
 
             if max(suit_count) > 5:
                 return False
 
         return True
-    
+
     def get_legal_moves(self, player):
         list_of_legal_moves = []
         left_value, right_value = self.board.get_left_end(), self.board.get_right_end()
@@ -256,7 +257,7 @@ class Game_Engine:
 
             if player is self.player_2:
                 self._Turn_Player_2 = False
-                self.player_1.remove_tile(tile)
+                self.player_2.remove_tile(tile)
 
             else:
                 self._Turn_Player_1 = False
@@ -374,22 +375,23 @@ class Game_Engine:
             "board": self.board.get_tiles(),
             "left_end": self.board.get_left_end(),
             "right_end": self.board.get_right_end(),
-            "player_1_hand_size": self.player_1.get_hand_size(),
-            "player_2_hand_size": self.player_2.get_hand_size(),
+            "player_1_hand": self._tiles_player_1,
+            "player_2_hand": self._tiles_player_2,
             "current_player": self.game_manger.get_current_player(),
             "game_over": self.check_winner() is not None,
             "winner": self.check_winner(),
         }
 
     # for player VS AI
-    def get_ai_game_state(self, ai_player):
+    def get_ai_game_state(self):
         return {
             "board": self.board.get_tiles(),
             "left_end": self.board.get_left_end(),
             "right_end": self.board.get_right_end(),
             "ai_hand": self.player_2.get_hand(),
             "opponent_hand_size": self.player_1.get_hand_size(),
-            "legal_moves": self.get_legal_moves(ai_player),
+            "legal_moves": self.get_legal_moves(self.player_2),
+            "current_player": self.game_manger.get_current_player(),
         }
 
     def get_valid_sides(self, tile=(0, 0)):
