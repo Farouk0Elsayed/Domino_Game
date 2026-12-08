@@ -291,8 +291,9 @@ Domino-AI/
 ├── ai/
 │   ├── __init__.py
 │   ├── agent.py
+|   ├── MinMax.py
 │   └── heuristic.py
-│
+│  
 ├── gui/
 │   ├── __init__.py
 │   ├── menu.py
