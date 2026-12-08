@@ -1,7 +1,6 @@
 from game_engine import Game_Engine
 from heuristic import Domino_Heuristic
 
-
 class MinMax:
     def __init__(self, heuristic, depth=3):
         self.heuristic = heuristic
