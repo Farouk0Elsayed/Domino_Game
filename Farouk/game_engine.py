@@ -88,8 +88,12 @@ class Game_Engine:
             self.deck.shuffle(self.__tiles)
 
             self._tiles_player_1 = self.player_1.hand = self.__tiles[:7]
-
             self._tiles_player_2 = self.player_2.hand = self.__tiles[7:14]
+
+            while not self.check_initial_distribution():
+                self.deck.shuffle(self.__tiles)
+                self._tiles_player_1 = self.player_1.hand = self.__tiles[:7]
+                self._tiles_player_2 = self.player_2.hand = self.__tiles[7:14]
 
             for tile in self._tiles_player_1:
                 self.__tiles_used.append(tile)
@@ -149,6 +153,24 @@ class Game_Engine:
         else:
             print("The Game is Already Started", end="\n")
 
+
+    def check_initial_distribution(self):
+        for player in [self.player_1, self.player_2]:
+            suit_count = [0] * 7
+
+            for tile in player.get_hand():
+                u, v = tile
+
+                suit_count[u] += 1
+
+                if u != v:
+                    suit_count[v] += 1
+
+            if max(suit_count) > 5:
+                return False
+
+        return True
+    
     def get_legal_moves(self, player):
         list_of_legal_moves = []
         left_value, right_value = self.board.get_left_end(), self.board.get_right_end()
