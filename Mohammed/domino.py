@@ -48,7 +48,7 @@ class Domino_Deck:
     def set_tiles(self, tiles):
         for Left in range(7):
             for Right in range(Left, 7):
-                Tile = (Left, Right)
+                Tile = Domino_Tile(Left, Right)
                 tiles.append(Tile)
         
         self.Tiles = tiles
