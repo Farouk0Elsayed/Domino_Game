@@ -2,12 +2,18 @@ import random
 
 
 class Domino_Tile:
-    def __init__(self, Left, Right):
+    def __init__(self, Left = None, Right = None):
         self.Right = Right
         self.Left = Left
 
     def get_value(self):
         return (self.Left, self.Right)
+
+    def get_Right_value(self):
+        return self.Right
+    
+    def get_Left_value(self):
+            return self.Left
 
     def get_points(self):
         return self.Right + self.Left
