@@ -32,7 +32,7 @@ class Game_Manager:
 
     def initialize_game(self):
         self.create_players()
-        self.game_engine=GameEngine(self.players, self.game_mode)
+        self.game_engine=Game_Engine(self.players, self.game_mode)
 
 
     def start(self):
@@ -125,8 +125,7 @@ class Game_Manager:
         return move_success
 
     def is_game_over(self):
-      return self.game_engine.is_game_over()
-
+        return self.game_engine.is_game_over()
 
     def get_winner(self):
         return self.game_engine.check_winner()

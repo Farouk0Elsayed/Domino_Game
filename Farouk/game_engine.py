@@ -76,6 +76,7 @@ class Game_Engine:
 
     def start_game(self):
         if self.board.is_empty():
+            starting_player = None
             self.__tiles.clear()
             self.__tiles_used.clear()
             self.__tiles_not_used.clear()
@@ -118,11 +119,13 @@ class Game_Engine:
                     max_tile_player_2 = (u, v)
 
             if max_tile_player_1[0] > max_tile_player_2[0]:
+                starting_player = self.player_1
                 self._Turn_Player_1 = True
                 self.board.add_first_tile(max_tile_player_1)
                 self._Turn_Player_1 = False
 
             elif max_tile_player_1[0] < max_tile_player_2[0]:
+                starting_player = self.player_2
                 self._Turn_Player_2 = True
                 self.board.add_first_tile(max_tile_player_2)
                 self._Turn_Player_2 = False
@@ -145,13 +148,15 @@ class Game_Engine:
 
                 if self._Turn_Player_1:
                     self._Turn_Player_1 = False
+                    starting_player = self.player_1
                     self.make_move(self.player_1, max_tile_player_1, "Center")
 
                 else:
                     self._Turn_Player_2 = False
+                    starting_player = self.player_2
                     self.make_move(self.player_2, max_tile_player_2, "Center")
 
-                self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
+            return starting_player         
         else:
             print("The Game is Already Started", end="\n")
 
@@ -230,7 +235,6 @@ class Game_Engine:
                 self._Turn_Player_2 = False
                 self.player_2.remove_tile(tile)
 
-            self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
             return True
 
         elif player is self.player_2:
@@ -263,7 +267,6 @@ class Game_Engine:
                 self._Turn_Player_1 = False
                 self.player_1.remove_tile(tile)
 
-            self.game_manger.next_turn(self._Turn_Player_1, self._Turn_Player_2)
             return True
 
     def draw_tile(self):
@@ -405,6 +408,11 @@ class Game_Engine:
             if u == right_value or v == right_value
             else ""
         )
+    def is_game_over(self):
+      return (
+        self._score_player_1 >= 120
+        or self._score_player_2 >= 120
+       )    
 
     def __del__(self):
         pass
