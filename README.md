@@ -281,7 +281,6 @@ Domino-AI/
 ├── main.py
 │
 ├── game/
-│   ├── __init__.py
 │   ├── domino.py
 │   ├── player.py
 │   ├── board.py
@@ -289,15 +288,14 @@ Domino-AI/
 │   └── game_manager.py
 │
 ├── ai/
-│   ├── __init__.py
 │   ├── agent.py
 |   ├── MinMax.py
 │   └── heuristic.py
 │  
 ├── gui/
-│   ├── __init__.py
 │   ├── menu.py
 │   ├── game_screen.py
+|   ├── theme.py
 │   └── components.py
 │
 ├── assets/
